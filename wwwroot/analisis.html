@@ -304,6 +304,21 @@
       margin-bottom: 6px;
     }
 
+    .letter-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+
+    .letter-actions button {
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      background: #e7f1f8;
+      color: #19485b;
+      border: 1px solid #b7ceda;
+    }
+
     .letter pre {
       margin: 0;
       white-space: pre-wrap;
@@ -466,6 +481,9 @@
     </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/ngc-correo-templates.js"></script>
+  <script src="js/ngc-export-service.js"></script>
   <script>
     const UMBRAL_EXCEDENTE = 1.5;
 
@@ -540,33 +558,12 @@
       return { consumo: 0, fuente: 'sin_datos' };
     }
 
-    function estimateConsumoFallback(row, suministro, index) {
-      const key = findKey(row, ['idregistroocurrencia', 'idatencionreclamonotificacion', 'idnotificacion', 'idusuario']);
-      const seedFromRow = key ? Math.abs(Math.trunc(toNumber(row[key]))) : 0;
-
-      let seed = seedFromRow;
-      if (!seed) {
-        const digits = (String(suministro).match(/\d+/g) || []).join('');
-        seed = digits ? Number(digits.slice(-6)) : index + 1;
-      }
-
-      // Rango razonable para demo funcional cuando la tabla no trae consumo explícito.
-      const consumo = 120 + (seed % 420);
-      return Number(consumo.toFixed(2));
-    }
-
-    function pickPromedio(row, consumoActual, index) {
+    function pickPromedio(row) {
       const key = findKey(row, ['promediohistorico', 'promedio12', 'promedio', 'mediahistorica', 'consumopromedio']);
       const promedio = key ? toNumber(row[key]) : 0;
 
       if (promedio > 0) {
         return { promedio, fuente: 'real' };
-      }
-
-      if (consumoActual > 0) {
-        // Mezclamos factores para obtener excedentes y no excedentes en ausencia de promedio real.
-        const factor = index % 3 === 0 ? 0.55 : (index % 3 === 1 ? 0.78 : 0.92);
-        return { promedio: Number((consumoActual * factor).toFixed(2)), fuente: 'estimado' };
       }
 
       return { promedio: 0, fuente: 'sin_datos' };
@@ -601,15 +598,10 @@
         let consumoActual = consumoInfo.consumo;
         let consumoFuente = consumoInfo.fuente;
 
-        if (consumoActual <= 0) {
-          consumoActual = estimateConsumoFallback(row, suministro, index);
-          consumoFuente = 'estimado';
-        }
-
-        const promedioInfo = pickPromedio(row, consumoActual, index);
+        const promedioInfo = pickPromedio(row);
 
         let resultado = 'Sin datos';
-        let accion = 'Revisar manual';
+        let accion = 'Completar datos NGC';
 
         if (consumoActual > 0 && promedioInfo.promedio > 0) {
           if (consumoActual > promedioInfo.promedio * UMBRAL_EXCEDENTE) {
@@ -650,6 +642,12 @@
     }
 
     function buildCartas(contrastes) {
+      const correoService = window.NgcCorreoTemplates;
+      if (correoService && typeof correoService.buildCorreosContraste === 'function') {
+        return correoService.buildCorreosContraste(contrastes);
+      }
+
+      // Fallback defensivo para no romper el flujo si el script externo no carga.
       return contrastes.map(c => [
         'Estimado usuario:',
         '',
@@ -676,8 +674,8 @@
       }
 
       tbodyAnalisis.innerHTML = rows.map(r => {
-        const consumoSufijo = r.consumoFuente === 'estimado' ? ' (estimado)' : '';
-        const promedioSufijo = r.promedioFuente === 'estimado' ? ' (estimado)' : '';
+        const consumoSufijo = r.consumoFuente === 'sin_datos' ? ' (sin datos)' : '';
+        const promedioSufijo = r.promedioFuente === 'sin_datos' ? ' (sin datos)' : '';
         return `<tr>
           <td>${r.suministro}</td>
           <td>${r.consumoActual.toFixed(2)}${consumoSufijo}</td>
@@ -714,6 +712,9 @@
         <article class="letter">
           <div class="letter-title">Carta ${i + 1}</div>
           <pre>${carta}</pre>
+          <div class="letter-actions">
+            <button type="button" data-download-carta="${i}">Descargar carta</button>
+          </div>
         </article>
       `).join('');
     }
@@ -726,30 +727,39 @@
       kpiNoExcedentes.textContent = String(noExcedentes);
     }
 
-    function exportContrastesCsv() {
-      const rows = ultimoResultado.contrastes;
-      if (!rows.length) {
-        setStatus('No hay contrastes para exportar.', 'warn');
+    function exportExcelNcg() {
+      if (!ultimoResultado.analisis.length) {
+        setStatus('No hay analisis para exportar.', 'warn');
         return;
       }
 
-      const header = ['Suministro', 'Fecha', 'Hora', 'Trabajo'];
-      const body = rows.map(r => [r.suministro, r.fecha, r.hora, r.trabajo]);
-      const csv = [header, ...body]
-        .map(cols => cols.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
+      const exportService = window.NgcExportService;
+      if (!exportService || typeof exportService.exportarExcelNcg !== 'function') {
+        setStatus('No se pudo cargar el servicio de exportacion.', 'err');
+        return;
+      }
 
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ngc_contrastes_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      exportService.exportarExcelNcg(ultimoResultado);
+      setStatus('Excel NGC generado con todas las tablas (Analisis, Contrastes y Cartas).', 'ok');
+    }
 
-      setStatus('Excel para NGC generado correctamente (CSV).', 'ok');
+    function descargarCarta(index) {
+      const i = Number(index);
+      if (!Number.isInteger(i) || i < 0 || i >= ultimoResultado.cartas.length) {
+        setStatus('No se pudo descargar la carta seleccionada.', 'err');
+        return;
+      }
+
+      const correoService = window.NgcCorreoTemplates;
+      if (!correoService || typeof correoService.descargarCartaTxt !== 'function') {
+        setStatus('No se pudo cargar el servicio de cartas.', 'err');
+        return;
+      }
+
+      const carta = ultimoResultado.cartas[i];
+      const contraste = ultimoResultado.contrastes[i] || {};
+      correoService.descargarCartaTxt(carta, contraste.suministro || `carta_${i + 1}`);
+      setStatus(`Carta ${i + 1} descargada correctamente.`, 'ok');
     }
 
     function ejecutarAnalisis() {
@@ -768,7 +778,7 @@
       renderCartas(cartas);
       updateKpis(analisis);
 
-      btnExcel.disabled = contrastes.length === 0;
+      btnExcel.disabled = analisis.length === 0;
 
       if (!analisis.length) {
         setStatus('No hay datos de extraccion. Vuelve a la pantalla anterior y extrae datos.', 'err');
@@ -784,9 +794,17 @@
     }
 
     btnAnalizar.addEventListener('click', ejecutarAnalisis);
-    btnExcel.addEventListener('click', exportContrastesCsv);
+    btnExcel.addEventListener('click', exportExcelNcg);
     btnVolver.addEventListener('click', () => {
       window.location.href = 'extraer.html';
+    });
+
+    lettersEl.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const index = target.getAttribute('data-download-carta');
+      if (index === null) return;
+      descargarCarta(index);
     });
 
     const existeExtraccion = sessionStorage.getItem('ngcExtraccionResultado');

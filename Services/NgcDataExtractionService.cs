@@ -88,6 +88,8 @@ OR {normalizedEstado} IN ('0','false','f','n','no','pendiente','nuevo','noleido'
         var noLeidos = await ExecuteRowsAsync(connection, fullTable, whereNoLeido, limit, cancellationToken);
         var leidos = await ExecuteRowsAsync(connection, fullTable, whereLeido, limit, cancellationToken);
 
+        var enrichedCount = await EnrichRowsWithConsumoAsync(connection, noLeidos, leidos, cancellationToken);
+
         var response = new NgcExtraccionResultadoDto
         {
             Servidor = server,
@@ -108,6 +110,15 @@ OR {normalizedEstado} IN ('0','false','f','n','no','pendiente','nuevo','noleido'
         if (totalLeidos > limit || totalNoLeidos > limit)
         {
             response.Advertencias.Add($"Se devolvieron hasta {limit} filas por grupo para visualización. Totales completos sí fueron calculados.");
+        }
+
+        if (enrichedCount > 0)
+        {
+            response.Advertencias.Add($"Se enriquecieron {enrichedCount} registros con NumeroSuministro, ConsumoActual y PromedioHistorico desde NGC.");
+        }
+        else
+        {
+            response.Advertencias.Add("No se encontraron datos de consumo histórico relacionados para los registros extraídos.");
         }
 
         response.Advertencias.Add($"Tabla detectada automáticamente: {fullTable} (columna estado: {best.EstadoColumn}).");
@@ -197,6 +208,243 @@ OR {normalizedEstado} IN ('0','false','f','n','no','pendiente','nuevo','noleido'
         return rows;
     }
 
+    private static async Task<int> EnrichRowsWithConsumoAsync(
+        SqlConnection connection,
+        List<Dictionary<string, object?>> noLeidos,
+        List<Dictionary<string, object?>> leidos,
+        CancellationToken ct)
+    {
+        var allRows = noLeidos.Concat(leidos).ToList();
+        if (allRows.Count == 0)
+        {
+            return 0;
+        }
+
+        var idRegistroValues = allRows
+            .Select(TryGetIdRegistroOcurrencia)
+            .Where(v => v.HasValue)
+            .Select(v => v!.Value)
+            .Distinct()
+            .ToList();
+
+        if (idRegistroValues.Count == 0)
+        {
+            return 0;
+        }
+
+        var ocurrenciaMap = await QueryOcurrenciaMapAsync(connection, idRegistroValues, ct);
+        if (ocurrenciaMap.Count == 0)
+        {
+            return 0;
+        }
+
+        var idNroServicios = ocurrenciaMap.Values
+            .Select(x => x.IdNroServicio)
+            .Where(v => v > 0)
+            .Distinct()
+            .ToList();
+
+        if (idNroServicios.Count == 0)
+        {
+            return 0;
+        }
+
+        var metricasMap = await QueryMetricasConsumoAsync(connection, idNroServicios, ct);
+        if (metricasMap.Count == 0)
+        {
+            return 0;
+        }
+
+        var enriched = 0;
+        foreach (var row in allRows)
+        {
+            var idRegistro = TryGetIdRegistroOcurrencia(row);
+            if (!idRegistro.HasValue)
+            {
+                continue;
+            }
+
+            if (!ocurrenciaMap.TryGetValue(idRegistro.Value, out var ocurrencia))
+            {
+                continue;
+            }
+
+            if (!metricasMap.TryGetValue(ocurrencia.IdNroServicio, out var metricas))
+            {
+                continue;
+            }
+
+            row["NumeroSuministro"] = ocurrencia.IdNroServicio;
+            if (!string.IsNullOrWhiteSpace(ocurrencia.NombreNroServicio))
+            {
+                row["NombreSuministro"] = ocurrencia.NombreNroServicio;
+            }
+
+            if (metricas.ConsumoActual.HasValue)
+            {
+                row["ConsumoActual"] = metricas.ConsumoActual.Value;
+            }
+
+            if (metricas.PromedioHistorico.HasValue)
+            {
+                row["PromedioHistorico"] = metricas.PromedioHistorico.Value;
+            }
+
+            enriched++;
+        }
+
+        return enriched;
+    }
+
+    private static async Task<Dictionary<long, OcurrenciaLink>> QueryOcurrenciaMapAsync(
+        SqlConnection connection,
+        List<long> idRegistroValues,
+        CancellationToken ct)
+    {
+        var parameters = idRegistroValues
+            .Select((_, i) => $"@id{i}")
+            .ToList();
+
+        var sql = $@"
+SELECT IdRegistroOcurrencia, IdNroServicio, NombreNroServicio
+FROM [dbo].[AtencionOcurrencia_vw] WITH (NOLOCK)
+WHERE IdRegistroOcurrencia IN ({string.Join(",", parameters)});";
+
+        await using var cmd = new SqlCommand(sql, connection);
+        for (var i = 0; i < idRegistroValues.Count; i++)
+        {
+            cmd.Parameters.AddWithValue(parameters[i], idRegistroValues[i]);
+        }
+
+        var map = new Dictionary<long, OcurrenciaLink>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            var idRegistro = reader.IsDBNull(0) ? 0 : Convert.ToInt64(reader.GetValue(0));
+            var idNroServicio = reader.IsDBNull(1) ? 0 : Convert.ToInt64(reader.GetValue(1));
+            var nombreNroServicio = reader.IsDBNull(2) ? string.Empty : Convert.ToString(reader.GetValue(2)) ?? string.Empty;
+
+            if (idRegistro > 0 && idNroServicio > 0)
+            {
+                map[idRegistro] = new OcurrenciaLink
+                {
+                    IdNroServicio = idNroServicio,
+                    NombreNroServicio = nombreNroServicio
+                };
+            }
+        }
+
+        return map;
+    }
+
+    private static async Task<Dictionary<long, ConsumoMetricas>> QueryMetricasConsumoAsync(
+        SqlConnection connection,
+        List<long> idNroServicios,
+        CancellationToken ct)
+    {
+        var parameters = idNroServicios
+            .Select((_, i) => $"@srv{i}")
+            .ToList();
+
+        var sql = $@"
+WITH base AS (
+    SELECT
+        IdNroServicio,
+        TRY_CONVERT(decimal(18,4), ConsumoEAT) AS Consumo,
+        TRY_CONVERT(int, Periodo) AS PeriodoNum,
+        FechaConsumoHasta
+    FROM [dbo].[NroServicioHistoricoFacturacion_vw] WITH (NOLOCK)
+    WHERE IdNroServicio IN ({string.Join(",", parameters)})
+      AND TRY_CONVERT(decimal(18,4), ConsumoEAT) IS NOT NULL
+), ranked AS (
+    SELECT
+        IdNroServicio,
+        Consumo,
+        ROW_NUMBER() OVER (
+            PARTITION BY IdNroServicio
+            ORDER BY ISNULL(PeriodoNum, 0) DESC, FechaConsumoHasta DESC
+        ) AS rn
+    FROM base
+)
+SELECT
+    IdNroServicio,
+    MAX(CASE WHEN rn = 1 THEN Consumo END) AS ConsumoActual,
+    AVG(CASE WHEN rn <= 12 THEN Consumo END) AS PromedioHistorico
+FROM ranked
+GROUP BY IdNroServicio;";
+
+        await using var cmd = new SqlCommand(sql, connection);
+        for (var i = 0; i < idNroServicios.Count; i++)
+        {
+            cmd.Parameters.AddWithValue(parameters[i], idNroServicios[i]);
+        }
+
+        var map = new Dictionary<long, ConsumoMetricas>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            var idNroServicio = reader.IsDBNull(0) ? 0 : Convert.ToInt64(reader.GetValue(0));
+            if (idNroServicio <= 0)
+            {
+                continue;
+            }
+
+            decimal? consumoActual = reader.IsDBNull(1)
+                ? null
+                : Convert.ToDecimal(reader.GetValue(1));
+
+            decimal? promedioHistorico = reader.IsDBNull(2)
+                ? null
+                : Convert.ToDecimal(reader.GetValue(2));
+
+            map[idNroServicio] = new ConsumoMetricas
+            {
+                ConsumoActual = consumoActual,
+                PromedioHistorico = promedioHistorico
+            };
+        }
+
+        return map;
+    }
+
+    private static long? TryGetIdRegistroOcurrencia(Dictionary<string, object?> row)
+    {
+        if (!TryGetValueIgnoreCase(row, "IdRegistroOcurrencia", out var value))
+        {
+            return null;
+        }
+
+        if (value is null)
+        {
+            return null;
+        }
+
+        if (long.TryParse(Convert.ToString(value), out var parsed) && parsed > 0)
+        {
+            return parsed;
+        }
+
+        return null;
+    }
+
+    private static bool TryGetValueIgnoreCase(Dictionary<string, object?> row, string key, out object? value)
+    {
+        if (row.TryGetValue(key, out value))
+        {
+            return true;
+        }
+
+        var existing = row.Keys.FirstOrDefault(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase));
+        if (existing is null)
+        {
+            value = null;
+            return false;
+        }
+
+        value = row[existing];
+        return true;
+    }
+
     private static async Task<List<NgcCandidate>> DiscoverCandidatesAsync(SqlConnection connection, CancellationToken ct)
     {
         const string sql = @"
@@ -281,5 +529,17 @@ WHERE LOWER(COLUMN_NAME) LIKE '%leido%'
         public string TableName { get; set; } = string.Empty;
         public string EstadoColumn { get; set; } = string.Empty;
         public int Score { get; set; }
+    }
+
+    private sealed class OcurrenciaLink
+    {
+        public long IdNroServicio { get; set; }
+        public string NombreNroServicio { get; set; } = string.Empty;
+    }
+
+    private sealed class ConsumoMetricas
+    {
+        public decimal? ConsumoActual { get; set; }
+        public decimal? PromedioHistorico { get; set; }
     }
 }
