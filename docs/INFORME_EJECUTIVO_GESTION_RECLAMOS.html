@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Informe Ejecutivo - SistemaReclamos</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --brand: #1d4ed8;
+      --line: #dbe4f0;
+      --bg: #f8fafc;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.45;
+    }
+
+    .wrap { max-width: 980px; margin: 24px auto; padding: 0 16px 40px; }
+
+    .cover {
+      background: linear-gradient(160deg, #0f172a, #1e3a8a 65%, #2563eb);
+      color: white;
+      border-radius: 16px;
+      padding: 34px;
+      box-shadow: 0 12px 26px rgba(15, 23, 42, .28);
+      margin-bottom: 18px;
+    }
+
+    .cover h1 { margin: 0; font-size: 30px; }
+    .cover p { margin: 8px 0 0; color: #dbeafe; }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .meta div {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: var(--brand);
+      color: white;
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #0f172a;
+    }
+
+    .toc, .section {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .toc h2, .section h2 {
+      margin: 0 0 10px;
+      color: #0b1f5f;
+      font-size: 20px;
+    }
+
+    .toc a {
+      display: block;
+      margin: 6px 0;
+      color: #1e3a8a;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .toc a:hover { text-decoration: underline; }
+
+    h3 {
+      margin: 14px 0 8px;
+      color: #0f172a;
+      font-size: 17px;
+    }
+
+    ul { margin-top: 6px; }
+    .muted { color: var(--muted); }
+
+    .kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .kpi .box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: #f8fbff;
+      font-size: 13px;
+    }
+
+    .footer-note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+    }
+
+    @media print {
+      body { background: white; }
+      .toolbar { display: none; }
+      .wrap { max-width: 100%; margin: 0; padding: 0; }
+      .cover { border-radius: 0; box-shadow: none; }
+      .toc, .section { border: 1px solid #d1d5db; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="cover">
+      <h1>Informe Ejecutivo</h1>
+      <p>Automatización del proceso de gestión de reclamos por exceso de consumo</p>
+      <div class="meta">
+        <div><strong>Proyecto:</strong><br/>SistemaReclamos</div>
+        <div><strong>Fecha:</strong><br/>03/03/2026</div>
+        <div><strong>Versión:</strong><br/>1.0</div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <button onclick="window.print()">Exportar a PDF</button>
+      <button class="secondary" onclick="location.href='ANALISIS_Y_PROPUESTA_MEJORA_GESTION_RECLAMOS.md'">Ver análisis técnico completo</button>
+    </div>
+
+    <section class="toc">
+      <h2>Contenido</h2>
+      <a href="#resumen">1. Resumen ejecutivo</a>
+      <a href="#asis">2. Situación actual (AS-IS)</a>
+      <a href="#problemas">3. Problemas críticos</a>
+      <a href="#propuesta">4. Propuesta de solución (TO-BE)</a>
+      <a href="#reglas">5. Reglas de negocio</a>
+      <a href="#beneficios">6. Beneficios esperados</a>
+      <a href="#estado">7. Estado de implementación</a>
+      <a href="#roadmap">8. Roadmap recomendado</a>
+      <a href="#kpis">9. Indicadores de éxito</a>
+      <a href="#conclusion">10. Conclusión</a>
+    </section>
+
+    <section class="section" id="resumen">
+      <h2>1. Resumen ejecutivo</h2>
+      <p>El proceso actual presenta alta carga operativa manual y dependencia de Excel, lo que genera variabilidad en la clasificación, tiempos elevados de atención y riesgo de error humano. Se propone consolidar un sistema automatizado con motor de reglas técnicas, evaluación estandarizada y generación automática de resoluciones.</p>
+    </section>
+
+    <section class="section" id="asis">
+      <h2>2. Situación actual (AS-IS)</h2>
+      <ul>
+        <li>Registro de reclamos en NGC con múltiples validaciones manuales.</li>
+        <li>Descarga y depuración manual de archivos Excel para análisis.</li>
+        <li>Evaluación técnica por resolutor basada en histórico de 12 periodos.</li>
+        <li>Emisión documental con procesos semimanuales.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="problemas">
+      <h2>3. Problemas críticos</h2>
+      <ul>
+        <li>Dependencia de procesos repetitivos no escalables.</li>
+        <li>Riesgo de inconsistencia en criterios de clasificación.</li>
+        <li>Baja trazabilidad de decisiones técnico-normativas.</li>
+        <li>Duplicidad de esfuerzo y reprocesos frecuentes.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="propuesta">
+      <h2>4. Propuesta de solución (TO-BE)</h2>
+      <ul>
+        <li>Automatización de clasificación mediante motor de reglas.</li>
+        <li>Carga estructurada de históricos y validación de calidad de datos.</li>
+        <li>Evaluación técnica automática de consumo y umbrales.</li>
+        <li>Generación automática de resolución PDF con trazabilidad.</li>
+        <li>Interfaz web operativa para analista y resolutor.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="reglas">
+      <h2>5. Reglas de negocio</h2>
+      <ul>
+        <li>Requisito de 12 periodos históricos válidos.</li>
+        <li>Cálculo de promedio de consumo histórico.</li>
+        <li>Validación de incremento porcentual mayor al 40%.</li>
+        <li>Detección de lecturas en cero e inconsistencias técnicas.</li>
+        <li>Clasificación automática: Fundado / Infundado / No cumple criterios.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="beneficios">
+      <h2>6. Beneficios esperados</h2>
+      <ul>
+        <li>Reducción de tiempos de resolución.</li>
+        <li>Estandarización de criterios de evaluación.</li>
+        <li>Disminución de errores y reprocesos.</li>
+        <li>Mayor control, auditoría y trazabilidad.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="estado">
+      <h2>7. Estado de implementación</h2>
+      <p>El sistema ya cuenta con una base operativa funcional en entorno local:</p>
+      <ul>
+        <li>API .NET 8 en arquitectura por capas.</li>
+        <li>Persistencia en SQL Server (LocalDB).</li>
+        <li>Carga de Excel, evaluación automática y clasificación.</li>
+        <li>Generación de resolución en PDF.</li>
+        <li>Interfaz web para flujo end-to-end.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="roadmap">
+      <h2>8. Roadmap recomendado</h2>
+      <h3>Fase 1</h3>
+      <p class="muted">Estandarización de datos, catálogos y reglas base.</p>
+      <h3>Fase 2</h3>
+      <p class="muted">Integración operativa, reglas avanzadas y refacturación automática.</p>
+      <h3>Fase 3</h3>
+      <p class="muted">Dashboard gerencial de KPIs, alertas y mejora continua.</p>
+    </section>
+
+    <section class="section" id="kpis">
+      <h2>9. Indicadores de éxito</h2>
+      <div class="kpi">
+        <div class="box">Tiempo promedio de resolución (TAT)</div>
+        <div class="box">% de clasificación automática</div>
+        <div class="box">% de reproceso por inconsistencias</div>
+        <div class="box">Precisión de clasificación</div>
+        <div class="box">Satisfacción del cliente</div>
+      </div>
+    </section>
+
+    <section class="section" id="conclusion">
+      <h2>10. Conclusión</h2>
+      <p>La automatización del proceso es viable y recomendable. Al basarse en reglas técnicas objetivas, permite incrementar productividad, consistencia y trazabilidad, mejorando la calidad del servicio y la satisfacción del cliente final.</p>
+    </section>
+
+    <p class="footer-note">Documento generado para presentación ejecutiva y comité técnico.</p>
+  </div>
+</body>
+</html>

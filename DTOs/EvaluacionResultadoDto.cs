@@ -1,0 +1,19 @@
+using SistemaReclamos.Models;
+
+namespace SistemaReclamos.DTOs;
+
+public class EvaluacionResultadoDto
+{
+    public int ReclamoId { get; set; }
+    public decimal PromedioUltimos12Periodos { get; set; }
+    public decimal PromedioCalculado { get; set; }
+    public decimal ConsumoPeriodoReclamado { get; set; }
+    public decimal VariacionPorcentual { get; set; }
+    public bool SuperaCuarentaPorciento { get; set; }
+    public bool TieneLecturasCero { get; set; }
+    public bool ErrorDetectado { get; set; }
+    public bool RequiereContraste { get; set; }
+    public decimal MontoRefacturadoSugerido { get; set; }
+    public ResultadoEvaluacion Resultado { get; set; }
+    public string Observaciones { get; set; } = string.Empty;
+}

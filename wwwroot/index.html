@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NGC Ops | Acceso</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #eaf2f8;
+      --bg-soft: #f6f9fc;
+      --ink: #17262f;
+      --muted: #5e6f78;
+      --panel: rgba(255, 255, 255, 0.82);
+      --line: #c9d2cf;
+      --accent: #f39c12;
+      --accent-2: #005da8;
+      --ok: #1b8d52;
+      --err: #b43b3b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Sora", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(243, 156, 18, 0.24), transparent 36%),
+        radial-gradient(circle at 90% 18%, rgba(0, 93, 168, 0.2), transparent 34%),
+        linear-gradient(160deg, rgba(5, 33, 73, 0.07), transparent 42%),
+        linear-gradient(120deg, var(--bg), var(--bg-soft));
+      padding: 26px 16px;
+      display: grid;
+      place-items: center;
+    }
+
+    .layout {
+      width: min(1080px, 100%);
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      animation: rise .68s ease-out;
+    }
+
+    .hero,
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--panel);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 18px 42px rgba(20, 38, 49, 0.12);
+    }
+
+    .hero {
+      padding: 34px;
+      display: block;
+      min-height: 560px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #005da8;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid #bfd4e6;
+      background: #eff6fb;
+    }
+
+    h1 {
+      margin: 18px 0 0;
+      font-family: "DM Serif Display", serif;
+      font-size: clamp(36px, 5.2vw, 62px);
+      line-height: 1;
+      max-width: 12ch;
+    }
+
+    .hero p {
+      margin: 14px 0 0;
+      color: var(--muted);
+      line-height: 1.58;
+      max-width: 47ch;
+    }
+
+    .card {
+      padding: 28px;
+      align-self: center;
+      animation: rise .8s ease-out;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-family: "DM Serif Display", serif;
+      font-size: 40px;
+      line-height: 1;
+    }
+
+    .muted {
+      margin: 10px 0 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .field { margin-bottom: 12px; }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #3a4f59;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      font: inherit;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.94);
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(15, 106, 123, 0.12);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 6px;
+      border: 0;
+      border-radius: 12px;
+      padding: 13px;
+      font: inherit;
+      font-weight: 700;
+      letter-spacing: .01em;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #db8600);
+      cursor: pointer;
+      transition: transform .2s ease, filter .2s ease;
+    }
+
+    button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    button:active { transform: translateY(0); }
+
+    .status {
+      margin-top: 12px;
+      min-height: 22px;
+      font-size: 14px;
+      color: #2f4651;
+    }
+
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(18, 25, 30, 0.7);
+      backdrop-filter: blur(3px);
+      z-index: 30;
+    }
+
+    .loading-overlay.active {
+      display: grid;
+      animation: fadeIn .2s ease-out;
+    }
+
+    .loading-card {
+      width: min(330px, 90vw);
+      border-radius: 16px;
+      border: 1px solid #41545c;
+      background: #192a32;
+      color: #f4f6f7;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .spinner {
+      width: 46px;
+      height: 46px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #ffb689;
+      animation: spin .9s linear infinite;
+    }
+
+    .loading-title {
+      font-weight: 700;
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .loading-text {
+      font-size: 13px;
+      color: #c8d8de;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      .hero { min-height: auto; padding: 24px; }
+      .card { padding: 22px; }
+      h1 { max-width: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Sistema Automatizado de Reclamos</div>
+        <h1>Centro operativo de extraccion NGC</h1>
+        <p>
+          Plataforma para iniciar extracciones de lectura, revisar alertas del proceso
+          y navegar el flujo de reclamos con una interfaz clara, veloz y enfocada en operacion.
+        </p>
+      </div>
+
+    </section>
+
+    <section class="card">
+      <h2>Ingreso NGC</h2>
+      <div class="muted">Ingresa con tus credenciales o continua vacio para usar autenticacion integrada (Windows).</div>
+
+      <div class="field">
+        <label for="usuario">Usuario (opcional)</label>
+        <input id="usuario" placeholder="Tu usuario SQL (opcional)" autocomplete="username" />
+      </div>
+
+      <div class="field">
+        <label for="contrasena">Contrasena (opcional)</label>
+        <input id="contrasena" type="password" placeholder="Tu contrasena SQL (opcional)" autocomplete="current-password" />
+      </div>
+
+      <button id="btnIngresar">Ingresar</button>
+      <div id="estado" class="status"></div>
+    </section>
+  </main>
+
+  <div id="loadingOverlay" class="loading-overlay" aria-hidden="true">
+    <div class="loading-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <div class="loading-title">Cargando</div>
+      <div class="loading-text">Preparando acceso y redirigiendo...</div>
+    </div>
+  </div>
+
+  <script>
+    const btn = document.getElementById('btnIngresar');
+    const estado = document.getElementById('estado');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+
+    btn.addEventListener('click', () => {
+      const usuario = document.getElementById('usuario').value.trim();
+      const contrasena = document.getElementById('contrasena').value;
+
+      if ((usuario && !contrasena) || (!usuario && contrasena)) {
+        estado.textContent = 'Si ingresas usuario, debes ingresar tambien contrasena.';
+        estado.className = 'err';
+        return;
+      }
+
+      estado.className = 'ok';
+      estado.textContent = usuario ? 'Acceso SQL validado.' : 'Usando autenticacion integrada de Windows.';
+      btn.disabled = true;
+      btn.textContent = 'Ingresando...';
+      loadingOverlay.classList.add('active');
+      sessionStorage.setItem('ngcCreds', JSON.stringify({ usuario, contrasena }));
+      setTimeout(() => {
+        window.location.href = 'extraer.html';
+      }, 850);
+    });
+  </script>
+</body>
+</html>

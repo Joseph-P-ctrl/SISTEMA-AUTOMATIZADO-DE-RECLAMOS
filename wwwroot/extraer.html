@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NGC Ops | Extraccion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #eaf2f8;
+      --bg-soft: #f6f9fc;
+      --ink: #1a2a32;
+      --muted: #60717b;
+      --panel: rgba(255, 255, 255, 0.86);
+      --line: #ccd4d1;
+      --accent: #f39c12;
+      --accent-2: #005da8;
+      --ok: #18884f;
+      --err: #bb3e3e;
+      --warn: #ab6d00;
+      --table-head: #edf4f1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Sora", sans-serif;
+      color: var(--ink);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 14% 14%, rgba(243, 156, 18, 0.25), transparent 38%),
+        radial-gradient(circle at 88% 18%, rgba(0, 93, 168, 0.2), transparent 34%),
+        linear-gradient(160deg, rgba(5, 33, 73, 0.06), transparent 42%),
+        linear-gradient(120deg, var(--bg), var(--bg-soft));
+      padding: 22px 14px 30px;
+    }
+
+    .wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+      animation: rise .62s ease-out;
+    }
+
+    .hero,
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--panel);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 16px 38px rgba(17, 39, 48, 0.11);
+    }
+
+    .hero {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .hero-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #005da8;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: "DM Serif Display", serif;
+      line-height: 1;
+    }
+
+    h1 {
+      font-size: clamp(34px, 5vw, 54px);
+      max-width: 15ch;
+    }
+
+    h2 { font-size: 34px; margin-bottom: 8px; }
+
+    .muted {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 58ch;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .2s ease, filter .2s ease;
+    }
+
+    #btnExtraer {
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #db8600);
+      min-width: 170px;
+    }
+
+    #btnAnalizar {
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-2), #004a87);
+      min-width: 190px;
+    }
+
+    #btnVerNoLeidos {
+      color: #1a3f4d;
+      border: 1px solid #b8cad2;
+      background: #f4f8fa;
+      min-width: 165px;
+    }
+
+    #btnDescargarNoLeidos {
+      color: #fff;
+      background: linear-gradient(135deg, #2d7d46, #1f6a3a);
+      min-width: 220px;
+    }
+
+    button.ghost {
+      color: #18414d;
+      border: 1px solid #adc0c8;
+      background: #f3f8fa;
+    }
+
+    button:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    button:disabled { opacity: .66; cursor: not-allowed; transform: none; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      background: #fff;
+      position: relative;
+      overflow: hidden;
+      animation: rise .5s ease-out both;
+    }
+
+    .metric:nth-child(2) { animation-delay: .08s; }
+    .metric:nth-child(3) { animation-delay: .16s; }
+
+    .metric::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    }
+
+    .metric .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-left: 8px;
+      font-weight: 600;
+    }
+
+    .metric .value {
+      margin: 6px 0 0 8px;
+      font-size: clamp(30px, 4.2vw, 42px);
+      font-weight: 700;
+      line-height: 1;
+      color: #153743;
+      overflow-wrap: anywhere;
+    }
+
+    .metric .sub {
+      margin: 5px 0 0 8px;
+      color: #60717b;
+      font-size: 12px;
+    }
+
+    pre {
+      margin: 0;
+      min-height: 56px;
+      white-space: pre-wrap;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #2b4a56;
+      padding: 11px;
+    }
+
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 14px;
+    }
+
+    .card { padding: 16px; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .summary-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+    }
+
+    .summary-item .label {
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .summary-item .value {
+      margin-top: 4px;
+      font-size: 26px;
+      line-height: 1;
+      font-weight: 700;
+      color: #173946;
+    }
+
+    .summary-item .hint {
+      margin-top: 4px;
+      color: #63747d;
+      font-size: 12px;
+    }
+
+    #resumen {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      padding: 7px 11px;
+      font-size: 12px;
+      color: #294854;
+    }
+
+    .warn { color: var(--warn); }
+
+    .scroll {
+      overflow: auto;
+      max-height: 520px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      min-width: 780px;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th,
+    td {
+      border: 1px solid #dce4e2;
+      padding: 8px;
+      text-align: left;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--table-head);
+      color: #1f3f4b;
+      font-weight: 700;
+    }
+
+    tbody tr:nth-child(even) { background: #fafdfc; }
+
+    @media (max-width: 960px) {
+      .hero-top { grid-template-columns: 1fr; align-items: start; }
+      .actions { justify-content: flex-start; }
+      .kpis { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: 1fr; }
+      h1 { max-width: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">NGC Operations</div>
+          <h1>Extraccion de datos NGC</h1>
+        </div>
+
+        <div class="actions">
+          <button id="btnExtraer">Extraer datos</button>
+          <button id="btnAnalizar" disabled>Ir a analisis</button>
+          <button id="btnVerNoLeidos" disabled>Ver no leidos</button>
+          <button id="btnDescargarNoLeidos" disabled>Descargar no leidos</button>
+          <button id="btnSalir" class="ghost">Cerrar sesion</button>
+        </div>
+      </div>
+
+      <div class="kpis" id="kpiPanel">
+        <article class="metric">
+          <div class="label">No leidos</div>
+          <div class="value" id="kpiNoLeidos">0</div>
+          <div class="sub">Registros pendientes</div>
+        </article>
+        <article class="metric">
+          <div class="label">Leidos</div>
+          <div class="value" id="kpiLeidos">0</div>
+          <div class="sub">Registros procesados</div>
+        </article>
+        <article class="metric">
+          <div class="label">Tabla detectada</div>
+          <div class="value" id="kpiTabla">-</div>
+          <div class="sub">Origen reportado por NGC</div>
+        </article>
+      </div>
+
+      <pre id="estado">Listo para extraer.</pre>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Resumen</h2>
+        <div class="summary-grid" id="summaryGrid">
+          <section class="summary-item">
+            <div class="label">No leidos</div>
+            <div class="value" id="sumNoLeidos">0</div>
+            <div class="hint">Sin lectura reportada</div>
+          </section>
+          <section class="summary-item">
+            <div class="label">Leidos</div>
+            <div class="value" id="sumLeidos">0</div>
+            <div class="hint">Con lectura reportada</div>
+          </section>
+          <section class="summary-item">
+            <div class="label">Advertencias</div>
+            <div class="value" id="sumAdvertencias">0</div>
+            <div class="hint">Mensajes de control</div>
+          </section>
+        </div>
+        <div id="resumen"></div>
+        <pre id="advertencias">Sin advertencias.</pre>
+      </article>
+
+      <article class="card">
+        <h2>Cuando han leido</h2>
+        <div class="scroll">
+          <table>
+            <thead id="theadLeidos"></thead>
+            <tbody id="tbodyLeidos"><tr><td>Sin datos</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    const credsRaw = sessionStorage.getItem('ngcCreds');
+    if (!credsRaw) {
+      window.location.href = 'index.html';
+    }
+
+    const api = window.location.origin + '/api/reclamos/ngc/login-extraccion';
+    const estadoEl = document.getElementById('estado');
+    const resumenEl = document.getElementById('resumen');
+    const advertenciasEl = document.getElementById('advertencias');
+    const kpiNoLeidos = document.getElementById('kpiNoLeidos');
+    const kpiLeidos = document.getElementById('kpiLeidos');
+    const kpiTabla = document.getElementById('kpiTabla');
+    const sumNoLeidos = document.getElementById('sumNoLeidos');
+    const sumLeidos = document.getElementById('sumLeidos');
+    const sumAdvertencias = document.getElementById('sumAdvertencias');
+    const btnAnalizar = document.getElementById('btnAnalizar');
+    const btnVerNoLeidos = document.getElementById('btnVerNoLeidos');
+    const btnDescargarNoLeidos = document.getElementById('btnDescargarNoLeidos');
+
+    let ultimoResultadoExtraccion = null;
+
+    const extraccionGuardada = sessionStorage.getItem('ngcExtraccionResultado');
+    if (extraccionGuardada) {
+      try {
+        ultimoResultadoExtraccion = JSON.parse(extraccionGuardada);
+      } catch {
+        ultimoResultadoExtraccion = null;
+      }
+
+      btnAnalizar.disabled = false;
+
+      const noLeidosGuardados = Array.isArray(ultimoResultadoExtraccion?.noLeidos)
+        ? ultimoResultadoExtraccion.noLeidos.length
+        : 0;
+
+      btnVerNoLeidos.disabled = noLeidosGuardados === 0;
+      btnDescargarNoLeidos.disabled = noLeidosGuardados === 0;
+      btnDescargarNoLeidos.textContent = noLeidosGuardados > 0
+        ? `Descargar no leidos (${noLeidosGuardados})`
+        : 'Descargar no leidos';
+    }
+
+    function animateNumber(el, target) {
+      const end = Number(target) || 0;
+      const start = Number(el.textContent) || 0;
+      const duration = 420;
+      const t0 = performance.now();
+
+      function step(now) {
+        const p = Math.min((now - t0) / duration, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const value = Math.round(start + (end - start) * eased);
+        el.textContent = String(value);
+        if (p < 1) requestAnimationFrame(step);
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function parseResponseText(text) {
+      try {
+        return text ? JSON.parse(text) : {};
+      } catch {
+        return { mensaje: text };
+      }
+    }
+
+    function pickColumns(rows) {
+      if (!rows || rows.length === 0) return [];
+
+      const keys = Object.keys(rows[0]);
+      const preferred = keys.filter(k => {
+        const n = k.toLowerCase();
+        return n.includes('fecha') || n.includes('leido') || n.includes('leido') || n.includes('estado') || n.includes('sumin') || n.includes('reclamo') || n.includes('atencion') || n.includes('cliente') || n.includes('usuario');
+      });
+
+      if (preferred.length >= 2) return preferred.slice(0, 8);
+      return keys.slice(0, 8);
+    }
+
+    function renderLeidos(rows) {
+      const headEl = document.getElementById('theadLeidos');
+      const bodyEl = document.getElementById('tbodyLeidos');
+
+      if (!rows || rows.length === 0) {
+        headEl.innerHTML = '';
+        bodyEl.innerHTML = '<tr><td>Sin registros leidos</td></tr>';
+        return;
+      }
+
+      const columns = pickColumns(rows);
+      headEl.innerHTML = `<tr>${columns.map(c => `<th>${c}</th>`).join('')}</tr>`;
+      bodyEl.innerHTML = rows.map(r => `<tr>${columns.map(c => `<td>${r[c] === null || r[c] === undefined ? '' : String(r[c])}</td>`).join('')}</tr>`).join('');
+    }
+
+    document.getElementById('btnSalir').addEventListener('click', () => {
+      sessionStorage.removeItem('ngcCreds');
+      sessionStorage.removeItem('ngcExtraccionResultado');
+      window.location.href = 'index.html';
+    });
+
+    btnAnalizar.addEventListener('click', () => {
+      window.location.href = 'analisis.html';
+    });
+
+    btnVerNoLeidos.addEventListener('click', () => {
+      const rows = Array.isArray(ultimoResultadoExtraccion?.noLeidos)
+        ? ultimoResultadoExtraccion.noLeidos
+        : [];
+
+      renderLeidos(rows);
+      estadoEl.textContent = rows.length
+        ? `Mostrando ${rows.length} registros no leidos.`
+        : 'No hay no leidos para mostrar.';
+      estadoEl.className = rows.length ? 'ok' : '';
+    });
+
+    function exportCsv(rows, fileName) {
+      if (!rows.length) {
+        estadoEl.textContent = 'No hay registros para descargar.';
+        estadoEl.className = 'err';
+        return;
+      }
+
+      const columns = Object.keys(rows[0]);
+      const csv = [
+        columns.join(','),
+        ...rows.map(row => columns.map(c => {
+          const value = row[c] === null || row[c] === undefined ? '' : String(row[c]);
+          return `"${value.replace(/"/g, '""')}"`;
+        }).join(','))
+      ].join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    btnDescargarNoLeidos.addEventListener('click', () => {
+      const rows = Array.isArray(ultimoResultadoExtraccion?.noLeidos)
+        ? ultimoResultadoExtraccion.noLeidos
+        : [];
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      exportCsv(rows, `ngc_no_leidos_${stamp}.csv`);
+
+      if (rows.length) {
+        estadoEl.textContent = `Descarga generada: ${rows.length} no leidos.`;
+        estadoEl.className = 'ok';
+      }
+    });
+
+    document.getElementById('btnExtraer').addEventListener('click', async () => {
+      const btn = document.getElementById('btnExtraer');
+      const creds = JSON.parse(sessionStorage.getItem('ngcCreds') || '{}');
+
+      async function postExtraccion(payload) {
+        const resp = await fetch(api, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const text = await resp.text();
+        return { resp, data: parseResponseText(text) };
+      }
+
+      try {
+        btn.disabled = true;
+        btn.textContent = 'Extrayendo...';
+        estadoEl.textContent = 'Conectando con NGC y extrayendo leidos/no leidos...';
+        estadoEl.className = '';
+
+        let { resp, data } = await postExtraccion({
+          usuario: creds.usuario,
+          contrasena: creds.contrasena,
+          limitePorGrupo: 1000
+        });
+
+        // Si falla autenticación SQL, reintentar automáticamente con autenticación integrada.
+        const mensajeError = String(data?.mensaje || data || '');
+        const puedeReintentarIntegrada =
+          !resp.ok &&
+          (mensajeError.toLowerCase().includes('login failed') || mensajeError.toLowerCase().includes('autentic')) &&
+          Boolean((creds.usuario || '').trim() || (creds.contrasena || '').trim());
+
+        if (puedeReintentarIntegrada) {
+          estadoEl.textContent = 'Fallo credencial SQL. Reintentando con autenticacion integrada de Windows...';
+          ({ resp, data } = await postExtraccion({
+            usuario: '',
+            contrasena: '',
+            limitePorGrupo: 1000
+          }));
+
+          if (resp.ok) {
+            sessionStorage.setItem('ngcCreds', JSON.stringify({ usuario: '', contrasena: '' }));
+          }
+        }
+
+        if (!resp.ok) {
+          estadoEl.textContent = data?.mensaje
+            ? `Error: ${data.mensaje}`
+            : JSON.stringify(data, null, 2);
+          estadoEl.className = 'err';
+          return;
+        }
+
+        estadoEl.textContent = 'Extraccion completada correctamente.';
+        estadoEl.className = 'ok';
+
+        const totalNoLeidos = data.totalNoLeidos ?? 0;
+        const totalLeidos = data.totalLeidos ?? 0;
+        const tablaDetectada = data.tablaDetectada || '-';
+        const advertencias = data.advertencias || [];
+
+        animateNumber(kpiNoLeidos, totalNoLeidos);
+        animateNumber(kpiLeidos, totalLeidos);
+        kpiTabla.textContent = String(tablaDetectada);
+        animateNumber(sumNoLeidos, totalNoLeidos);
+        animateNumber(sumLeidos, totalLeidos);
+        animateNumber(sumAdvertencias, advertencias.length);
+
+        resumenEl.innerHTML = [
+          `<span class="pill">No leidos: ${totalNoLeidos}</span>`,
+          `<span class="pill">Leidos: ${totalLeidos}</span>`,
+          `<span class="pill">Tabla: ${tablaDetectada}</span>`,
+          `<span class="pill ${advertencias.length ? 'warn' : ''}">Advertencias: ${advertencias.length}</span>`
+        ].join('');
+
+        advertenciasEl.textContent = advertencias.join('\n') || 'Sin advertencias.';
+        renderLeidos(data.leidos || []);
+
+        sessionStorage.setItem('ngcExtraccionResultado', JSON.stringify(data));
+        ultimoResultadoExtraccion = data;
+        btnAnalizar.disabled = false;
+        btnAnalizar.textContent = 'Ir a analisis';
+
+        const totalNoLeidosDisplay = Array.isArray(data.noLeidos) ? data.noLeidos.length : 0;
+        btnVerNoLeidos.disabled = totalNoLeidosDisplay === 0;
+        btnDescargarNoLeidos.disabled = totalNoLeidosDisplay === 0;
+        btnDescargarNoLeidos.textContent = totalNoLeidosDisplay > 0
+          ? `Descargar no leidos (${totalNoLeidosDisplay})`
+          : 'Descargar no leidos';
+      } catch (error) {
+        estadoEl.textContent = error.message || 'Error de conexion.';
+        estadoEl.className = 'err';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Extraer datos';
+      }
+    });
+  </script>
+</body>
+</html>
